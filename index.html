@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e9e5b">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<title>Family Kart</title>
+<style>
+:root{--bg:#f3faf5;--card:#fff;--tx:#1d2b22;--mu:#5f7266;--g:#2e9e5b;--gt:#fff;--gl:#dff3e6;--rd:#fde4e1;--rdt:#b3261e;--bd:#e0ece4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1913;--card:#18261e;--tx:#e8f3ec;--mu:#9bb0a3;--g:#4cc27c;--gt:#08170e;--gl:#1f3a2a;--rd:#3d1f1c;--rdt:#ff8a80;--bd:#2a3d31;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 120px}
+h1{font-size:26px;margin:4px 0 2px}h2{font-size:20px;margin:22px 0 10px}
+.mu{color:var(--mu);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;margin:10px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--gl);border-radius:18px;padding:14px;text-align:center}.stat b{font-size:28px;display:block}
+.btn{border:0;border-radius:16px;padding:14px 18px;font-size:17px;font-weight:600;cursor:pointer;min-height:52px;font-family:inherit}
+.p{background:var(--g);color:var(--gt)}.o{background:var(--gl);color:var(--tx)}.big{width:100%;font-size:20px;min-height:62px;margin:6px 0}.d{background:var(--rd);color:var(--rdt)}
+input,select,textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:14px;padding:13px;margin:4px 0 12px;min-height:50px}
+label{font-weight:600;font-size:15px}
+.it{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:14px;margin:10px 0}
+.it.done .bd>b{text-decoration:line-through;opacity:.7}
+.ic{font-size:30px;background:var(--gl);border-radius:16px;width:54px;height:54px;display:grid;place-items:center;flex:none}
+.bd{flex:1;min-width:0}.it .btn{flex:none;padding:12px 14px}
+.tag{font-size:12px;border-radius:99px;padding:2px 9px;margin-left:8px;background:var(--rd);color:var(--rdt);font-weight:700}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:6px 0 10px}.chip{flex:none;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:99px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.chip.on{background:var(--g);color:var(--gt);border-color:var(--g)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{flex:1;max-width:130px;background:none;border:0;color:var(--mu);font:inherit;font-size:12px;font-weight:600;padding:6px 2px;cursor:pointer;border-radius:14px}
+nav button span{display:block;font-size:24px}nav button.on{color:var(--g);background:var(--gl)}
+nav button.add span{background:var(--g);border-radius:50%;width:44px;height:44px;margin:-14px auto 0;line-height:44px;color:var(--gt);font-size:28px}
+.av{width:48px;height:48px;border-radius:50%;background:var(--g);color:var(--gt);display:grid;place-items:center;font-weight:700;object-fit:cover;flex:none}
+.row{display:flex;gap:12px;align-items:center}
+.code{font-size:32px;letter-spacing:6px;font-weight:800;text-align:center;background:var(--gl);border-radius:16px;padding:12px;margin:10px 0}
+.empty{text-align:center;padding:36px 10px;color:var(--mu)}.empty div{font-size:48px}
+.err{background:var(--rd);color:var(--rdt);border-radius:14px;padding:12px;margin:8px 0}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lk{background:none;border:0;color:var(--g);font:inherit;font-weight:600;cursor:pointer;padding:10px;width:100%}
+#toasts{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:9;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:var(--g);color:var(--gt);padding:12px 18px;border-radius:16px;font-weight:600;box-shadow:0 4px 16px #0003;max-width:420px}.toast.u{background:var(--rdt);color:#fff}
+</style></head><body>
+<div id="toasts"></div><div id="app"><div class="empty"><div>🛒</div>Loading Family Kart…</div></div><nav id="nav" hidden></nav>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,setDoc,getDoc,addDoc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ====== STEP 1: paste your Firebase web app config here (see SETUP.md) ====== */
+const firebaseConfig={apiKey:"AIzaSyBB1YsaiqL0K-zMNQ9usuo-L8462v4_gno",authDomain:"family-kart-app.firebaseapp.com",projectId:"family-kart-app",storageBucket:"family-kart-app.firebasestorage.app",messagingSenderId:"790241614086",appId:"1:790241614086:web:09a5c7e44116966b06e687"};
+/* =========================================================================== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['Groceries','Vegetables','Fruits','Dairy','Household','Personal Care','Others'];
+const EM={Groceries:'🛒',Vegetables:'🥦',Fruits:'🍎',Dairy:'🥛',Household:'🧴','Personal Care':'🧼',Others:'🛍️'};
+if(firebaseConfig.apiKey.startsWith('PASTE')){$('#app').innerHTML='<div class="err"><b>Setup needed.</b> Paste your Firebase config into index.html (see SETUP.md).</div>';throw 0}
+const app=initializeApp(firebaseConfig),auth=getAuth(app);
+const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+let S={u:null,famId:null,fam:null,M:{},items:[],loaded:false,ready:false},view='home',filt='all',q='',cat='All',signup=false,unF=[],unU=null;
+let notif=true;try{notif=localStorage.getItem('fk_n')!=='0'}catch(e){}
+const nm=id=>id===S.u?.uid?'You':(S.M[id]?.name||'Someone');
+const fmt=t=>t?new Date(t).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+const empty=(i,t,s)=>`<div class="empty"><div>${i}</div><b>${t}</b><div class="mu" style="font-size:15px">${s}</div></div>`;
+const myName=()=>S.u.displayName||(S.u.email||'Member').split('@')[0];
+function toast(m,u){if(!notif)return;const e=document.createElement('div');e.className='toast'+(u?' u':'');e.textContent=m;$('#toasts').append(e);setTimeout(()=>e.remove(),4500);
+ try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('Family Kart',{body:m})}catch(x){}}
+function fail(e){$('#app').innerHTML=`<div class="err">Something went wrong: ${esc(e&&e.message||e)}. Check your connection and reload.</div>`}
+const msg=t=>{const m=$('#msg');if(m)m.innerHTML=t?`<div class="err">${esc(t)}</div>`:''};
+const AE={'auth/invalid-credential':'Wrong email or password.','auth/email-already-in-use':'That email already has an account. Use Sign in.','auth/weak-password':'Password needs at least 6 characters.','auth/invalid-email':'Please enter a valid email.','auth/popup-closed-by-user':'Sign-in was cancelled.'};
+
+onAuthStateChanged(auth,u=>{
+ S.u=u;S.ready=false;unU&&unU();unU=null;watch(null);
+ if(!u){S.ready=true;render(true);return}
+ unU=onSnapshot(doc(db,'users',u.uid),s=>{S.ready=true;const f=s.exists()?s.data().familyId:null;if(f!==S.famId)watch(f);else render(true)},fail);
+});
+function watch(fid){
+ unF.forEach(f=>f());unF=[];S.fam=null;S.M={};S.items=[];S.loaded=false;S.famId=fid;
+ if(!fid||!S.u){render(true);return}
+ const bad=e=>{if(S.famId===fid)fail(e)};let first=true;
+ unF.push(onSnapshot(doc(db,'families',fid),s=>{S.fam=s.exists()?{id:s.id,...s.data()}:null;render(false)},bad));
+ unF.push(onSnapshot(collection(db,'families',fid,'members'),s=>{S.M={};s.forEach(d=>S.M[d.id]=d.data());render(false)},bad));
+ unF.push(onSnapshot(collection(db,'families',fid,'items'),snap=>{
+  if(!first)snap.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites)return;const d=c.doc.data();
+   if(c.type==='added'&&d.addedBy!==S.u.uid)toast(`${nm(d.addedBy)} added ${d.name}${d.urgent?' (URGENT)':''}`,d.urgent);
+   if(c.type==='modified'&&d.status==='purchased'&&d.boughtBy!==S.u.uid)toast(`${nm(d.boughtBy)} bought ${d.name}`)});
+  first=false;S.items=snap.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;render(false)},bad));
+}
+function card(it,lbl){const dn=it.status==='purchased';
+ return `<div class="it ${dn?'done':''}"><div class="ic">${EM[it.cat]||'🛍️'}</div><div class="bd"><b>${esc(it.name)}</b>${it.urgent&&!dn?'<span class="tag">Urgent</span>':''}
+ <div class="mu">${esc(it.qty)} · ${esc(it.cat)}${it.price?' · ≈ ₹'+esc(it.price):''}</div>${it.notes?`<div class="mu">📝 ${esc(it.notes)}</div>`:''}
+ <div class="mu">Added by ${esc(nm(it.addedBy))} · ${fmt(it.addedAt)}</div>${dn?`<div class="mu">✅ Bought by ${esc(nm(it.boughtBy))} · ${fmt(it.boughtAt)}</div>`:''}</div>
+ <button class="btn ${dn?'o':'p'}" data-act="${dn?'undo':'buy'}" data-id="${it.id}">${lbl||(dn?'Undo':'Bought')}</button></div>`}
+const pend=()=>S.items.filter(i=>i.status!=='purchased').sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||b.addedAt-a.addedAt);
+const done=()=>S.items.filter(i=>i.status==='purchased').sort((a,b)=>b.boughtAt-a.boughtAt);
+function res(){const l=[...pend(),...done()].filter(i=>(filt==='all'||i.status===filt)&&(cat==='All'||i.cat===cat)&&i.name.toLowerCase().includes(q));
+ return l.length?l.map(i=>card(i)).join(''):empty('🧺','Nothing here','Try another filter or add an item.')}
+function render(full){
+ const A=$('#app'),N=$('#nav');if(!S.ready)return;
+ if(!S.u){N.hidden=true;if(!full&&$('#lg'))return;
+  A.innerHTML=`<div id="lg"><h1>🛒 Family Kart</h1><p class="mu">One shared shopping list for the whole family.</p>
+  <button class="btn p big" data-act="google">Continue with Google</button>
+  <div class="card"><b>${signup?'Create an account':'Sign in with email'}</b><div style="height:8px"></div>${signup?'<label>Your name</label><input id="e_n" autocomplete="name">':''}
+  <label>Email</label><input id="e_e" type="email" autocomplete="email"><label>Password</label><input id="e_p" type="password" autocomplete="${signup?'new':'current'}-password">
+  <div id="msg"></div><button class="btn o big" data-act="email">${signup?'Create account':'Sign in'}</button>
+  <button class="lk" data-act="mode">${signup?'I already have an account':'New here? Create an account'}</button></div></div>`;return}
+ if(!S.famId||!S.fam){N.hidden=true;if(!full&&$('#ob'))return;
+  A.innerHTML=S.famId?empty('⏳','Opening your family…',''):`<div id="ob"><h1>Welcome, ${esc(myName().split(' ')[0])} 👋</h1><p class="mu">Create your family list or join one.</p>
+  <div class="card"><h2 style="margin-top:0">Create a family</h2><label>Family name</label><input id="fn" placeholder="e.g. The Sharma Family"><button class="btn p big" data-act="create">Create family</button></div>
+  <div class="card"><h2 style="margin-top:0">Join with a code</h2><label>Invitation code</label><input id="jc" placeholder="6-letter code" maxlength="6" style="text-transform:uppercase"><button class="btn o big" data-act="join">Join family</button></div>
+  <div id="msg"></div><button class="lk" data-act="out">Sign out</button></div>`;return}
+ N.hidden=false;
+ N.innerHTML=[['home','🏠','Home'],['list','📋','List'],['add','＋','Add'],['history','🕘','History'],['family','👨‍👩‍👧','Family']].map(([v,i,t])=>`<button class="${v===view?'on':''} ${v==='add'?'add':''}" data-v="${v}"><span>${i}</span>${t}</button>`).join('');
+ if(!full&&view==='add')return;
+ if(!full&&view==='list'&&$('#res')){$('#res').innerHTML=res();return}
+ if(!S.loaded){A.innerHTML=empty('⏳','Loading your list…','');return}
+ const p=pend(),d=done(),F=S.fam;let h='';
+ if(view==='home'){const hr=new Date().getHours();
+  h=`<div class="mu">${hr<12?'Good morning':hr<17?'Good afternoon':'Good evening'}, ${esc(myName().split(' ')[0])} 👋</div><h1>${esc(F.name)}</h1>
+  <div class="stats"><div class="stat"><b>${S.items.length}</b>Total</div><div class="stat"><b>${p.length}</b>Pending</div><div class="stat"><b>${d.length}</b>Bought</div></div>
+  <button class="btn p big" data-v="add">＋ Add New Item</button>
+  <h2>Recently added</h2>${S.items.length?[...S.items].sort((a,b)=>b.addedAt-a.addedAt).slice(0,4).map(i=>card(i)).join(''):empty('📝','Your list is empty','Tap “Add New Item” to start.')}
+  <h2>Still to buy</h2>${p.length?p.slice(0,5).map(i=>card(i)).join('')+(p.length>5?`<button class="btn o big" data-v="list">See all ${p.length} pending</button>`:''):empty('🎉','All done!','Nothing pending right now.')}`}
+ else if(view==='list'){
+  h=`<h1>Shopping List</h1><input id="s" type="search" placeholder="🔍 Search items" value="${esc(q)}">
+  <div class="chips">${[['all','All Items'],['pending','Pending'],['purchased','Purchased']].map(([k,t])=>`<button class="chip ${filt===k?'on':''}" data-f="${k}">${t}</button>`).join('')}</div>
+  <select id="c"><option>All</option>${CATS.map(c=>`<option ${c===cat?'selected':''}>${c}</option>`).join('')}</select><div id="res">${res()}</div>`}
+ else if(view==='add'){
+  h=`<h1>Add New Item</h1><div class="card"><label>Item name *</label><input id="a_n" placeholder="e.g. Milk"><label>Quantity</label><input id="a_q" placeholder="e.g. 2 packets, 1 kg">
+  <label>Category</label><select id="a_c">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><label>Notes (optional)</label><textarea id="a_o" rows="2" placeholder="Brand, size, anything special"></textarea>
+  <label>Estimated price in ₹ (optional)</label><input id="a_p" inputmode="decimal" placeholder="e.g. 60"><label>Priority</label><select id="a_u"><option value="0">Normal</option><option value="1">Urgent</option></select>
+  <div id="msg"></div><button class="btn p big" data-act="save">Add to list</button></div>`}
+ else if(view==='history'){const tot=d.reduce((s,i)=>s+(parseFloat(i.price)||0),0);
+  h=`<h1>Shopping History</h1>${tot?`<div class="mu">Estimated total of purchased items: ₹${tot.toFixed(0)}</div>`:''}${d.length?d.map(i=>card(i,'Restore')).join(''):empty('🕘','No history yet','Purchased items will appear here.')}`}
+ else{const ms=Object.entries(S.M);
+  h=`<h1>${esc(F.name)}</h1><div class="card"><div class="mu">Invitation code. Share it with your family.</div><div class="code">${esc(F.code)}</div><button class="btn o big" data-act="share">Copy or share code</button></div>
+  <h2>Members (${ms.length})</h2>${ms.map(([id,m])=>`<div class="card row">${m.photo?`<img class="av" referrerpolicy="no-referrer" src="${esc(m.photo)}" alt="">`:`<div class="av">${esc((m.name||'?')[0].toUpperCase())}</div>`}<b>${esc(m.name||'Member')}${id===S.u.uid?' (you)':''}</b></div>`).join('')}
+  <div class="card sw"><div><b>Notifications</b><div class="mu">New items, purchases, urgent items</div></div><button class="btn ${notif?'p':'o'}" data-act="notif">${notif?'On':'Off'}</button></div>
+  <button class="btn o big" data-act="out">Sign out</button><button class="btn d big" data-act="leave">Leave family</button>`}
+ A.innerHTML=h;
+}
+const uref=()=>doc(db,'users',S.u.uid);
+const memberData=code=>({code,name:myName(),photo:S.u.photoURL||'',joinedAt:Date.now()});
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-v],[data-f],[data-act]');if(!t)return;
+ try{
+ if(t.dataset.v){view=t.dataset.v;render(true);scrollTo(0,0);return}
+ if(t.dataset.f){filt=t.dataset.f;render(true);return}
+ const a=t.dataset.act,id=t.dataset.id,ref=id&&doc(db,'families',S.famId,'items',id);
+ if(a==='google')await signInWithPopup(auth,new GoogleAuthProvider());
+ else if(a==='mode'){signup=!signup;render(true)}
+ else if(a==='email'){const em=$('#e_e').value.trim(),pw=$('#e_p').value;if(!em||!pw)return msg('Enter your email and password.');
+  if(signup){const n=$('#e_n').value.trim();if(!n)return msg('Please enter your name.');const c=await createUserWithEmailAndPassword(auth,em,pw);await updateProfile(c.user,{displayName:n});S.u=auth.currentUser}
+  else await signInWithEmailAndPassword(auth,em,pw)}
+ else if(a==='out'){await signOut(auth);view='home'}
+ else if(a==='buy')await updateDoc(ref,{status:'purchased',boughtBy:S.u.uid,boughtAt:Date.now()});
+ else if(a==='undo')await updateDoc(ref,{status:'pending',boughtBy:null,boughtAt:null});
+ else if(a==='create'){const n=$('#fn').value.trim();if(!n)return msg('Please enter a family name.');
+  const code=Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
+  const fr=doc(collection(db,'families'));await setDoc(fr,{name:n,code,ownerId:S.u.uid});
+  await setDoc(doc(db,'invites',code),{familyId:fr.id});await setDoc(doc(db,'families',fr.id,'members',S.u.uid),memberData(code));await setDoc(uref(),{familyId:fr.id})}
+ else if(a==='join'){const c=$('#jc').value.trim().toUpperCase();if(c.length<6)return msg('Enter the 6-letter code.');
+  const iv=await getDoc(doc(db,'invites',c));if(!iv.exists())return msg('No family found with that code.');
+  const fid=iv.data().familyId;await setDoc(doc(db,'families',fid,'members',S.u.uid),memberData(c));await setDoc(uref(),{familyId:fid})}
+ else if(a==='save'){const name=$('#a_n').value.trim();if(!name)return msg('Please enter the item name.');
+  const qty=$('#a_q').value.trim()||'1',dup=pend().find(i=>i.name.toLowerCase()===name.toLowerCase()&&i.qty.toLowerCase()===qty.toLowerCase());
+  if(dup&&!t.dataset.ok){msg(`“${dup.name}” (${dup.qty}) is already pending. Tap again to add it anyway, or change the quantity.`);t.dataset.ok=1;return}
+  await addDoc(collection(db,'families',S.famId,'items'),{name,qty,cat:$('#a_c').value,notes:$('#a_o').value.trim(),price:$('#a_p').value.trim(),urgent:$('#a_u').value==='1',status:'pending',addedBy:S.u.uid,addedAt:Date.now()});
+  view='list';filt='pending';render(true)}
+ else if(a==='share'){const txt=`Join ${S.fam.name} on Family Kart: ${location.href.split('#')[0]} with code ${S.fam.code}`;try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);toast('Copied')}}catch(x){toast('Code: '+S.fam.code)}}
+ else if(a==='notif'){notif=!notif;try{localStorage.setItem('fk_n',notif?'1':'0');if(notif&&window.Notification)Notification.requestPermission()}catch(x){}render(true)}
+ else if(a==='leave'){if(!confirm('Leave this family?'))return;const fid=S.famId;await setDoc(uref(),{familyId:null});await deleteDoc(doc(db,'families',fid,'members',S.u.uid));view='home'}
+ }catch(err){const m=AE[err&&err.code]||(err&&err.message)||'Something went wrong. Please try again.';msg(m);if(!$('#msg'))toast('Error: '+m,1)}
+});
+document.addEventListener('input',e=>{if(e.target.id==='s'){q=e.target.value.toLowerCase();$('#res').innerHTML=res()}});
+document.addEventListener('change',e=>{if(e.target.id==='c'){cat=e.target.value;$('#res').innerHTML=res()}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
